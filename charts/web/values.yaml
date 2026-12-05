@@ -303,6 +303,40 @@ routing:
     #   secretName: custom-tls
 
 # Jobs run through `sh -c`, so the image needs a shell.
+  gateway:
+    # Render Gateway API HTTPRoutes.
+    enabled: false
+    # HTTPRoute annotations.
+    annotations: {}
+    # Gateways or ListenerSets the HTTPRoutes attach to. Required when listenerSet.create is false.
+    parentRefs: []
+    # - name: traefik-gateway
+    #   namespace: traefik
+    #   sectionName: websecure
+    # Same shape as routing.ingress.routes. pathType: Prefix or Exact.
+    routes: []
+    # - service: app
+    #   host: example.com
+    #   paths:
+    #     - path: /
+    #       pathType: Prefix
+    # Host redirects (301, path and query kept). Each from host gets a listener when listenerSet.create.
+    redirects: []
+    # - from: www.example.com
+    #   to: example.com
+    listenerSet:
+      # Render a ListenerSet with one HTTPS listener per route and redirect host, sharing the
+      # <fullname>-tls secret (the same as the Ingress, so switching does not reissue it). The HTTPRoutes attach to it instead of parentRefs.
+      create: true
+      # Gateway the ListenerSet attaches to; it must allow ListenerSets from this namespace.
+      parentRef: {}
+      # name: traefik-gateway
+      # namespace: traefik
+      # Listener port. With Traefik, the port of the HTTPS entrypoint (e.g. 8443).
+      port: null
+      # ListenerSet annotations, e.g. cert-manager.io/cluster-issuer.
+      annotations: {}
+
 hooks:
   preDeploy:
     # Job run pre-upgrade (post-install on the first install). A failure fails the Helm operation.

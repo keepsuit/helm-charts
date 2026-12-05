@@ -6,8 +6,8 @@ Helm charts for deploying applications and related Kubernetes workloads.
 
 | Chart | Version | Description |
 | --- | --- | --- |
-| [laravel](charts/laravel/) | 0.7 | Deploys a Laravel application. |
-| [web](charts/web/) | 0.1 | Deploys a stateless HTTP application. |
+| [laravel](charts/laravel/) | 0.8 | Deploys a Laravel application. |
+| [web](charts/web/) | 0.2 | Deploys a stateless HTTP application. |
 
 ## Requirements
 

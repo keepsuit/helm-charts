@@ -43,3 +43,19 @@ routing:
             pathType: Prefix
     tls:
       - staging.regrab.example  # [da confermare]
+  # Gateway API alternative (Traefik websecure entrypoint, cert-manager on the ListenerSet):
+  # gateway:
+  #   enabled: true
+  #   routes:
+  #     - service: app
+  #       host: staging.regrab.example  # [da confermare]
+  #       paths:
+  #         - path: /
+  #           pathType: Prefix
+  #   listenerSet:
+  #     parentRef:
+  #       name: traefik-gateway
+  #       namespace: traefik
+  #     port: 8443
+  #     annotations:
+  #       cert-manager.io/cluster-issuer: letsencrypt

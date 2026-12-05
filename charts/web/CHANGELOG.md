@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+### Features
+
+- Added Gateway API routing under `routing.gateway`: one HTTPRoute per route, 301 host
+  redirects (e.g. www to non-www), and a ListenerSet (on by default, `listenerSet.create`) with an HTTPS listener per host
+  whose certificate cert-manager issues into `<fullname>-tls`, the Ingress secret. With
+  `listenerSet.create: false`, the HTTPRoutes attach to `routing.gateway.parentRefs`. `routing.ingress` and
+  `routing.gateway` cannot be enabled together.
+
 ## 0.1.1
 
 ### Features

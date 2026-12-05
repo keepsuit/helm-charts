@@ -308,6 +308,60 @@ Same shape as the Laravel chart; routes can only target `app`. `tls` accepts hos
 (sharing a `<fullname>-tls` secret) or full Kubernetes Ingress TLS objects. With Traefik's
 nginx compatibility, keep `className: nginx`.
 
+### Gateway API
+
+`routing.gateway` renders Gateway API `HTTPRoute`s, as an alternative or a companion to the
+Ingress. By default (`listenerSet.create: true`) the chart also renders a `ListenerSet` that adds one HTTPS
+listener per route and redirect host to a shared Gateway; cert-manager issues a single
+`<fullname>-tls` certificate for all of them from the ListenerSet annotation:
+
+~~~yaml
+routing:
+  gateway:
+    enabled: true
+    routes:
+      - service: app
+        host: example.com
+        paths:
+          - path: /
+            pathType: Prefix
+    redirects:
+      - from: www.example.com
+        to: example.com
+    listenerSet:
+      parentRef:
+        name: traefik-gateway
+        namespace: traefik
+      port: 8443
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt
+~~~
+
+HTTPRoutes are named after their position in `routes`, so reordering the list recreates them.
+Routes can only target `app`, one HTTPRoute per entry. `pathType` is `Prefix` (default) or `Exact`. Each redirect answers
+the `from` host with a 301 to `https://` and the `to` host, keeping path and query; a host cannot be both
+routed and redirected.
+
+With `listenerSet.create: false`, the HTTPRoutes attach to `routing.gateway.parentRefs`, e.g. a
+Gateway whose listeners and certificates are managed elsewhere.
+
+Cluster requirements for the ListenerSet:
+
+- Gateway API v1.5+ CRDs (`ListenerSet` in the standard channel).
+- The parent Gateway allows ListenerSets from the release namespace (`spec.allowedListeners`).
+- `port` is a port the controller listens on for HTTPS; with Traefik, the `websecure`
+  entrypoint port (8443 in the Traefik Helm chart), not the Service port.
+- cert-manager 1.20+ with `config.gatewayAPI.enableListenerSet` and the `ListenerSets` feature
+  gate (alpha in 1.21).
+- Only HTTPS listeners are rendered: the HTTP to HTTPS redirect is left to the controller,
+  e.g. a Traefik entrypoint redirection on `web`.
+
+`routing.ingress` and `routing.gateway` cannot be enabled together. With Traefik, a host on
+both an Ingress and a ListenerSet ends up routed by the Ingress while the ListenerSet certificate
+is served. Switch an app in one release: disable `routing.ingress` and enable
+`routing.gateway`. The ListenerSet reuses the `<fullname>-tls` secret the Ingress left behind,
+so cert-manager does not need to issue a new certificate.
+
 ### Metrics
 
 `global.metrics.enabled` adds a `metrics` container port (`global.metrics.port`, default
@@ -403,6 +457,15 @@ also renders a Prometheus Operator ServiceMonitor scraping `global.metrics.path`
 | `routing.ingress.annotations` | `{}` | Ingress annotations. |
 | `routing.ingress.routes` | `[]` | `{service: app, host, paths[{path, pathType}]}`. |
 | `routing.ingress.tls` | `[]` | Hostnames or Ingress TLS objects. |
+| `routing.gateway.enabled` | `false` | Render HTTPRoutes. |
+| `routing.gateway.annotations` | `{}` | HTTPRoute annotations. |
+| `routing.gateway.parentRefs` | `[]` | Gateway API parentRefs; required with `listenerSet.create: false`. |
+| `routing.gateway.routes` | `[]` | `{service: app, host, paths[{path, pathType: Prefix\|Exact}]}`. |
+| `routing.gateway.redirects` | `[]` | `{from, to}` host redirects (301). |
+| `routing.gateway.listenerSet.create` | `true` | Render a ListenerSet with HTTPS listeners for every host. |
+| `routing.gateway.listenerSet.parentRef` | `{}` | Parent Gateway `{name, namespace}`; required with `create`. |
+| `routing.gateway.listenerSet.port` | `null` | Listener port; required with `create`. |
+| `routing.gateway.listenerSet.annotations` | `{}` | ListenerSet annotations, e.g. `cert-manager.io/cluster-issuer`. |
 | `hooks.preDeploy.*` / `hooks.postDeploy.*` | disabled | `enabled`, `commands`, `env`, `envFrom`, `resources`, `backoffLimit`, `activeDeadlineSeconds`, `ttlSecondsAfterFinished`. |
 
 ## Examples

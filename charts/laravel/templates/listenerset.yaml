@@ -1,0 +1,41 @@
+{{- if and .Values.routing.gateway.enabled .Values.routing.gateway.listenerSet.create -}}
+{{- $ls := .Values.routing.gateway.listenerSet -}}
+{{- $hosts := list -}}
+{{- range .Values.routing.gateway.routes }}
+{{- $hosts = append $hosts .host -}}
+{{- end }}
+{{- range .Values.routing.gateway.redirects }}
+{{- $hosts = append $hosts .from -}}
+{{- end }}
+{{- if not $hosts }}
+{{- fail "routing.gateway.listenerSet.create needs routing.gateway.routes or routing.gateway.redirects" }}
+{{- end }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: ListenerSet
+metadata:
+  name: {{ include "laravel.fullname" . }}
+  labels:
+    {{- include "laravel.labels" . | nindent 4 }}
+  {{- with $ls.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  {{- $_ := required "routing.gateway.listenerSet.parentRef.name is required" ($ls.parentRef | default dict).name }}
+  parentRef:
+    {{- toYaml $ls.parentRef | nindent 4 }}
+  listeners:
+  {{- range uniq $hosts }}
+    - name: {{ replace "*" "wildcard" . }}
+      hostname: {{ . | quote }}
+      port: {{ required "routing.gateway.listenerSet.port is required" $ls.port }}
+      protocol: HTTPS
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - name: {{ include "laravel.fullname" $ }}-tls
+      allowedRoutes:
+        namespaces:
+          from: Same
+  {{- end }}
+{{- end }}
