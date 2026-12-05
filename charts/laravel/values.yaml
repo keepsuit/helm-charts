@@ -260,7 +260,7 @@ routing:
     #   to: example.com
     listenerSet:
       # Render a ListenerSet with one HTTPS listener per route and redirect host, sharing the
-      # <fullname>-gateway-tls secret. The HTTPRoutes attach to it instead of parentRefs.
+      # <fullname>-tls secret (the same as the Ingress, so switching does not reissue it). The HTTPRoutes attach to it instead of parentRefs.
       create: false
       # Gateway the ListenerSet attaches to; it must allow ListenerSets from this namespace.
       parentRef: {}

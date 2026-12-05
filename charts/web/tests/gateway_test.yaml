@@ -81,7 +81,7 @@ tests:
         tls:
           mode: Terminate
           certificateRefs:
-          - name: verify-web-gateway-tls
+          - name: verify-web-tls
         allowedRoutes:
           namespaces:
             from: Same
@@ -272,3 +272,10 @@ tests:
   asserts:
   - failedTemplate:
       errorPattern: is repeated
+- it: rejects the Ingress and the Gateway together
+  set:
+    routing.ingress.enabled: true
+  template: httproute.yaml
+  asserts:
+  - failedTemplate:
+      errorPattern: routing.ingress and routing.gateway cannot be enabled together

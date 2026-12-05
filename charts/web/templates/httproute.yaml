@@ -1,4 +1,7 @@
 {{- if .Values.routing.gateway.enabled -}}
+{{- if .Values.routing.ingress.enabled }}
+{{- fail "routing.ingress and routing.gateway cannot be enabled together: Traefik cannot serve a host from both, and the ListenerSet reuses the Ingress TLS secret. Switch in one release." }}
+{{- end }}
 {{- $root := . -}}
 {{- $gw := .Values.routing.gateway -}}
 {{- $fullname := include "web.fullname" . -}}

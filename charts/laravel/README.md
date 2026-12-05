@@ -326,7 +326,7 @@ Routes can target the app or reverb Service.
 `routing.gateway` renders Gateway API `HTTPRoute`s, as an alternative or a companion to the
 Ingress. With `listenerSet.create`, the chart also renders a `ListenerSet` that adds one HTTPS
 listener per route and redirect host to a shared Gateway; cert-manager issues a single
-`<fullname>-gateway-tls` certificate for all of them from the ListenerSet annotation:
+`<fullname>-tls` certificate for all of them from the ListenerSet annotation:
 
 ~~~yaml
 routing:
@@ -351,6 +351,7 @@ routing:
         cert-manager.io/cluster-issuer: letsencrypt
 ~~~
 
+HTTPRoutes are named after their position in `routes`, so reordering the list recreates them.
 Routes target the app or reverb Service, one HTTPRoute per entry. `pathType` is `Prefix` (default) or `Exact`. Each redirect answers
 the `from` host with a 301 to `https://` and the `to` host, keeping path and query; a host cannot be both
 routed and redirected.
@@ -369,10 +370,11 @@ Cluster requirements for `listenerSet.create`:
 - Only HTTPS listeners are rendered: the HTTP to HTTPS redirect is left to the controller,
   e.g. a Traefik entrypoint redirection on `web`.
 
-The Ingress and the Gateway can run side by side during a migration: they use different TLS
-secrets (`<fullname>-tls` and `<fullname>-gateway-tls`), so cert-manager issues one certificate
-for each. Once the Ingress is removed, the `<fullname>-tls` secret is left behind and can be
-deleted.
+`routing.ingress` and `routing.gateway` cannot be enabled together. With Traefik, a host on
+both an Ingress and a ListenerSet ends up routed by the Ingress while the ListenerSet certificate
+is served. Switch an app in one release: disable `routing.ingress` and enable
+`routing.gateway`. The ListenerSet reuses the `<fullname>-tls` secret the Ingress left behind,
+so cert-manager does not need to issue a new certificate.
 
 ### Pre-deploy hooks
 

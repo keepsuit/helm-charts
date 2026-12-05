@@ -33,7 +33,7 @@ spec:
       tls:
         mode: Terminate
         certificateRefs:
-          - name: {{ include "web.fullname" $ }}-gateway-tls
+          - name: {{ include "web.fullname" $ }}-tls
       allowedRoutes:
         namespaces:
           from: Same

@@ -33,7 +33,7 @@ spec:
       tls:
         mode: Terminate
         certificateRefs:
-          - name: {{ include "laravel.fullname" $ }}-gateway-tls
+          - name: {{ include "laravel.fullname" $ }}-tls
       allowedRoutes:
         namespaces:
           from: Same
