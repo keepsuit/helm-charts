@@ -311,7 +311,7 @@ nginx compatibility, keep `className: nginx`.
 ### Gateway API
 
 `routing.gateway` renders Gateway API `HTTPRoute`s, as an alternative or a companion to the
-Ingress. With `listenerSet.create`, the chart also renders a `ListenerSet` that adds one HTTPS
+Ingress. By default (`listenerSet.create: true`) the chart also renders a `ListenerSet` that adds one HTTPS
 listener per route and redirect host to a shared Gateway; cert-manager issues a single
 `<fullname>-tls` certificate for all of them from the ListenerSet annotation:
 
@@ -329,7 +329,6 @@ routing:
       - from: www.example.com
         to: example.com
     listenerSet:
-      create: true
       parentRef:
         name: traefik-gateway
         namespace: traefik
@@ -343,10 +342,10 @@ Routes can only target `app`, one HTTPRoute per entry. `pathType` is `Prefix` (d
 the `from` host with a 301 to `https://` and the `to` host, keeping path and query; a host cannot be both
 routed and redirected.
 
-Without `listenerSet.create`, the HTTPRoutes attach to `routing.gateway.parentRefs`, e.g. a
+With `listenerSet.create: false`, the HTTPRoutes attach to `routing.gateway.parentRefs`, e.g. a
 Gateway whose listeners and certificates are managed elsewhere.
 
-Cluster requirements for `listenerSet.create`:
+Cluster requirements for the ListenerSet:
 
 - Gateway API v1.5+ CRDs (`ListenerSet` in the standard channel).
 - The parent Gateway allows ListenerSets from the release namespace (`spec.allowedListeners`).
@@ -460,10 +459,10 @@ also renders a Prometheus Operator ServiceMonitor scraping `global.metrics.path`
 | `routing.ingress.tls` | `[]` | Hostnames or Ingress TLS objects. |
 | `routing.gateway.enabled` | `false` | Render HTTPRoutes. |
 | `routing.gateway.annotations` | `{}` | HTTPRoute annotations. |
-| `routing.gateway.parentRefs` | `[]` | Gateway API parentRefs; required unless `listenerSet.create`. |
+| `routing.gateway.parentRefs` | `[]` | Gateway API parentRefs; required with `listenerSet.create: false`. |
 | `routing.gateway.routes` | `[]` | `{service: app, host, paths[{path, pathType: Prefix\|Exact}]}`. |
 | `routing.gateway.redirects` | `[]` | `{from, to}` host redirects (301). |
-| `routing.gateway.listenerSet.create` | `false` | Render a ListenerSet with HTTPS listeners for every host. |
+| `routing.gateway.listenerSet.create` | `true` | Render a ListenerSet with HTTPS listeners for every host. |
 | `routing.gateway.listenerSet.parentRef` | `{}` | Parent Gateway `{name, namespace}`; required with `create`. |
 | `routing.gateway.listenerSet.port` | `null` | Listener port; required with `create`. |
 | `routing.gateway.listenerSet.annotations` | `{}` | ListenerSet annotations, e.g. `cert-manager.io/cluster-issuer`. |

@@ -53,7 +53,6 @@ routing:
   #         - path: /
   #           pathType: Prefix
   #   listenerSet:
-  #     create: true
   #     parentRef:
   #       name: traefik-gateway
   #       namespace: traefik

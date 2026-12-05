@@ -10,7 +10,6 @@ set:
   global.image.repository: example/app
   global.image.tag: test
   routing.gateway.enabled: true
-  routing.gateway.listenerSet.create: true
   routing.gateway.listenerSet.parentRef:
     name: traefik-gateway
     namespace: traefik

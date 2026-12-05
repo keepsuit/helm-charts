@@ -308,7 +308,7 @@ routing:
     enabled: false
     # HTTPRoute annotations.
     annotations: {}
-    # Gateways or ListenerSets the HTTPRoutes attach to. Required unless listenerSet.create.
+    # Gateways or ListenerSets the HTTPRoutes attach to. Required when listenerSet.create is false.
     parentRefs: []
     # - name: traefik-gateway
     #   namespace: traefik
@@ -327,7 +327,7 @@ routing:
     listenerSet:
       # Render a ListenerSet with one HTTPS listener per route and redirect host, sharing the
       # <fullname>-tls secret (the same as the Ingress, so switching does not reissue it). The HTTPRoutes attach to it instead of parentRefs.
-      create: false
+      create: true
       # Gateway the ListenerSet attaches to; it must allow ListenerSets from this namespace.
       parentRef: {}
       # name: traefik-gateway
