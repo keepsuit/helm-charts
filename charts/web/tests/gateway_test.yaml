@@ -1,0 +1,274 @@
+---
+suite: Gateway API routing
+templates:
+- httproute.yaml
+- listenerset.yaml
+release:
+  name: verify
+  namespace: test
+set:
+  global.image.repository: example/app
+  global.image.tag: test
+  routing.gateway.enabled: true
+  routing.gateway.listenerSet.create: true
+  routing.gateway.listenerSet.parentRef:
+    name: traefik-gateway
+    namespace: traefik
+  routing.gateway.listenerSet.port: 8443
+  routing.gateway.routes:
+  - service: app
+    host: example.com
+    paths:
+    - {}
+tests:
+- it: omits Gateway API resources by default
+  set:
+    routing.gateway.enabled: false
+  asserts:
+  - hasDocuments:
+      count: 0
+    template: httproute.yaml
+  - hasDocuments:
+      count: 0
+    template: listenerset.yaml
+- it: renders one HTTPS listener per route and redirect host sharing one secret
+  set:
+    routing.gateway.listenerSet.annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+    routing.gateway.routes:
+    - service: app
+      host: example.com
+      paths:
+      - path: "/"
+    - service: app
+      host: ws.example.com
+      paths:
+      - path: "/app"
+    - service: app
+      host: example.com
+      paths:
+      - path: "/api"
+    routing.gateway.redirects:
+    - from: www.example.com
+      to: example.com
+  template: listenerset.yaml
+  asserts:
+  - equal:
+      path: metadata.annotations
+      value:
+        cert-manager.io/cluster-issuer: letsencrypt
+  - equal:
+      path: spec.parentRef
+      value:
+        name: traefik-gateway
+        namespace: traefik
+  - lengthEqual:
+      path: spec.listeners
+      count: 3
+  - equal:
+      path: spec.listeners[0].hostname
+      value: example.com
+  - equal:
+      path: spec.listeners[1].hostname
+      value: ws.example.com
+  - equal:
+      path: spec.listeners[2]
+      value:
+        name: www.example.com
+        hostname: www.example.com
+        port: 8443
+        protocol: HTTPS
+        tls:
+          mode: Terminate
+          certificateRefs:
+          - name: verify-web-gateway-tls
+        allowedRoutes:
+          namespaces:
+            from: Same
+- it: names wildcard listeners
+  set:
+    routing.gateway.routes:
+    - service: app
+      host: "*.example.com"
+      paths:
+      - {}
+  template: listenerset.yaml
+  asserts:
+  - equal:
+      path: spec.listeners[0].name
+      value: wildcard.example.com
+- it: routes the app through the ListenerSet
+  set:
+    routing.gateway.annotations:
+      example.com/setting: 'on'
+    app.service.port: 80
+    routing.gateway.routes:
+    - service: app
+      host: example.com
+      paths:
+      - path: "/"
+        pathType: Prefix
+      - path: "/health"
+        pathType: Exact
+  template: httproute.yaml
+  asserts:
+  - hasDocuments:
+      count: 1
+  - equal:
+      path: metadata.name
+      value: verify-web-0
+    documentIndex: 0
+  - equal:
+      path: metadata.annotations
+      value:
+        example.com/setting: 'on'
+    documentIndex: 0
+  - equal:
+      path: spec
+      value:
+        parentRefs:
+        - group: gateway.networking.k8s.io
+          kind: ListenerSet
+          name: verify-web
+        hostnames:
+        - example.com
+        rules:
+        - matches:
+          - path:
+              type: PathPrefix
+              value: "/"
+          - path:
+              type: Exact
+              value: "/health"
+          backendRefs:
+          - name: verify-web-app
+            port: 80
+    documentIndex: 0
+- it: defaults the path to a / prefix
+  template: httproute.yaml
+  asserts:
+  - equal:
+      path: spec.rules[0].matches
+      value:
+      - path:
+          type: PathPrefix
+          value: "/"
+- it: redirects hosts with a 301
+  set:
+    routing.gateway.redirects:
+    - from: www.example.com
+      to: example.com
+  template: httproute.yaml
+  asserts:
+  - equal:
+      path: metadata.name
+      value: verify-web-redirect-0
+    documentIndex: 1
+  - equal:
+      path: spec.hostnames
+      value:
+      - www.example.com
+    documentIndex: 1
+  - equal:
+      path: spec.rules
+      value:
+      - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: example.com
+            statusCode: 301
+    documentIndex: 1
+- it: attaches to parentRefs without a ListenerSet
+  set:
+    routing.gateway.listenerSet.create: false
+    routing.gateway.parentRefs:
+    - name: shared
+      namespace: gateways
+      sectionName: https
+  asserts:
+  - hasDocuments:
+      count: 0
+    template: listenerset.yaml
+  - equal:
+      path: spec.parentRefs
+      value:
+      - name: shared
+        namespace: gateways
+        sectionName: https
+    template: httproute.yaml
+- it: requires parentRefs without a ListenerSet
+  set:
+    routing.gateway.listenerSet.create: false
+  template: httproute.yaml
+  asserts:
+  - failedTemplate:
+      errorPattern: routing.gateway.parentRefs is required
+- it: requires the ListenerSet parentRef
+  set:
+    routing.gateway.listenerSet.parentRef: null
+  template: listenerset.yaml
+  asserts:
+  - failedTemplate:
+      errorPattern: parentRef.name is required
+- it: requires the ListenerSet port
+  set:
+    routing.gateway.listenerSet.port: null
+  template: listenerset.yaml
+  asserts:
+  - failedTemplate:
+      errorPattern: listenerSet.port is required
+- it: requires hosts for the ListenerSet
+  set:
+    routing.gateway.routes: []
+  template: listenerset.yaml
+  asserts:
+  - failedTemplate:
+      errorPattern: needs routing.gateway.routes or routing.gateway.redirects
+- it: rejects routes to disabled app
+  set:
+    app.enabled: false
+  template: httproute.yaml
+  asserts:
+  - failedTemplate:
+      errorPattern: references app but app.enabled=false
+- it: rejects ImplementationSpecific paths
+  set:
+    routing.gateway.routes:
+    - service: app
+      host: example.com
+      paths:
+      - pathType: ImplementationSpecific
+  template: httproute.yaml
+  asserts:
+  - failedTemplate:
+      errorPattern: pathType
+- it: rejects redirects from a route host
+  set:
+    routing.gateway.redirects:
+    - from: example.com
+      to: www.example.com
+  template: httproute.yaml
+  asserts:
+  - failedTemplate:
+      errorPattern: redirect from "example.com" is also a route host
+- it: rejects redirects to themselves
+  set:
+    routing.gateway.redirects:
+    - from: www.example.com
+      to: www.example.com
+  template: httproute.yaml
+  asserts:
+  - failedTemplate:
+      errorPattern: points to itself
+- it: rejects repeated redirects
+  set:
+    routing.gateway.redirects:
+    - from: www.example.com
+      to: example.com
+    - from: www.example.com
+      to: example.org
+  template: httproute.yaml
+  asserts:
+  - failedTemplate:
+      errorPattern: is repeated

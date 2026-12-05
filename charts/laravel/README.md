@@ -321,6 +321,59 @@ routing:
 
 Routes can target the app or reverb Service.
 
+### Gateway API
+
+`routing.gateway` renders Gateway API `HTTPRoute`s, as an alternative or a companion to the
+Ingress. With `listenerSet.create`, the chart also renders a `ListenerSet` that adds one HTTPS
+listener per route and redirect host to a shared Gateway; cert-manager issues a single
+`<fullname>-gateway-tls` certificate for all of them from the ListenerSet annotation:
+
+~~~yaml
+routing:
+  gateway:
+    enabled: true
+    routes:
+      - service: app
+        host: example.com
+        paths:
+          - path: /
+            pathType: Prefix
+    redirects:
+      - from: www.example.com
+        to: example.com
+    listenerSet:
+      create: true
+      parentRef:
+        name: traefik-gateway
+        namespace: traefik
+      port: 8443
+      annotations:
+        cert-manager.io/cluster-issuer: letsencrypt
+~~~
+
+Routes target the app or reverb Service, one HTTPRoute per entry. `pathType` is `Prefix` (default) or `Exact`. Each redirect answers
+the `from` host with a 301 to `https://` and the `to` host, keeping path and query; a host cannot be both
+routed and redirected.
+
+Without `listenerSet.create`, the HTTPRoutes attach to `routing.gateway.parentRefs`, e.g. a
+Gateway whose listeners and certificates are managed elsewhere.
+
+Cluster requirements for `listenerSet.create`:
+
+- Gateway API v1.5+ CRDs (`ListenerSet` in the standard channel).
+- The parent Gateway allows ListenerSets from the release namespace (`spec.allowedListeners`).
+- `port` is a port the controller listens on for HTTPS; with Traefik, the `websecure`
+  entrypoint port (8443 in the Traefik Helm chart), not the Service port.
+- cert-manager 1.20+ with `config.gatewayAPI.enableListenerSet` and the `ListenerSets` feature
+  gate (alpha in 1.21).
+- Only HTTPS listeners are rendered: the HTTP to HTTPS redirect is left to the controller,
+  e.g. a Traefik entrypoint redirection on `web`.
+
+The Ingress and the Gateway can run side by side during a migration: they use different TLS
+secrets (`<fullname>-tls` and `<fullname>-gateway-tls`), so cert-manager issues one certificate
+for each. Once the Ingress is removed, the `<fullname>-tls` secret is left behind and can be
+deleted.
+
 ### Pre-deploy hooks
 
 To run checks before Helm upgrades the application, enable the pre-deploy hook.

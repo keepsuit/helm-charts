@@ -1,0 +1,85 @@
+{{- if .Values.routing.gateway.enabled -}}
+{{- $root := . -}}
+{{- $gw := .Values.routing.gateway -}}
+{{- $fullname := include "laravel.fullname" . -}}
+{{- $parentRefs := $gw.parentRefs -}}
+{{- if $gw.listenerSet.create }}
+{{- $parentRefs = list (dict "group" "gateway.networking.k8s.io" "kind" "ListenerSet" "name" $fullname) -}}
+{{- else if not $parentRefs }}
+{{- fail "routing.gateway.parentRefs is required when routing.gateway.listenerSet.create=false" }}
+{{- end }}
+{{- $routeHosts := list -}}
+{{- range $i, $route := $gw.routes }}
+{{- if and (eq .service "app") (not $root.Values.app.enabled) }}
+{{- fail "routing.gateway route references app but app.enabled=false" }}
+{{- end }}
+{{- if and (eq .service "reverb") (not $root.Values.reverb.enabled) }}
+{{- fail "routing.gateway route references reverb but reverb.enabled=false" }}
+{{- end }}
+{{- $routeHosts = append $routeHosts .host }}
+{{- $serviceName := ternary (printf "%s-reverb" $fullname) (printf "%s-app" $fullname) (eq .service "reverb") }}
+{{- $servicePort := ternary (default $root.Values.reverb.port $root.Values.reverb.service.port) (default $root.Values.app.port $root.Values.app.service.port) (eq .service "reverb") }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $fullname }}-{{ $i }}
+  labels:
+    {{- include "laravel.labels" $root | nindent 4 }}
+  {{- with $gw.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  parentRefs:
+    {{- toYaml $parentRefs | nindent 4 }}
+  hostnames:
+    - {{ .host | quote }}
+  rules:
+    - matches:
+      {{- range .paths }}
+        - path:
+            type: {{ ternary "Exact" "PathPrefix" (eq .pathType "Exact") }}
+            value: {{ .path | default "/" | quote }}
+      {{- end }}
+      backendRefs:
+        - name: {{ $serviceName }}
+          port: {{ $servicePort }}
+{{- end }}
+{{- $froms := list -}}
+{{- range $i, $redirect := $gw.redirects }}
+{{- if has .from $routeHosts }}
+{{- fail (printf "routing.gateway redirect from %q is also a route host" .from) }}
+{{- end }}
+{{- if eq .from .to }}
+{{- fail (printf "routing.gateway redirect from %q points to itself" .from) }}
+{{- end }}
+{{- if has .from $froms }}
+{{- fail (printf "routing.gateway redirect from %q is repeated" .from) }}
+{{- end }}
+{{- $froms = append $froms .from }}
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ $fullname }}-redirect-{{ $i }}
+  labels:
+    {{- include "laravel.labels" $root | nindent 4 }}
+  {{- with $gw.annotations }}
+  annotations:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+spec:
+  parentRefs:
+    {{- toYaml $parentRefs | nindent 4 }}
+  hostnames:
+    - {{ .from | quote }}
+  rules:
+    - filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            hostname: {{ .to | quote }}
+            statusCode: 301
+{{- end }}
+{{- end }}
