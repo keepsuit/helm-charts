@@ -247,13 +247,22 @@ routing:
     # - name: traefik-gateway
     #   namespace: traefik
     #   sectionName: websecure
-    # Same shape as routing.ingress.routes. pathType: Prefix or Exact.
+    # Like routing.ingress.routes. pathType: Prefix or Exact; paths defaults to a / prefix.
+    # rules: extra HTTPRoute rules after the main one, backendRefs defaulting to the route's Service.
     routes: []
     # - service: app
     #   host: example.com
     #   paths:
     #     - path: /
     #       pathType: Prefix
+    #   rules:
+    #     - matches:
+    #         - path: { type: PathPrefix, value: / }
+    #           headers:
+    #             - { name: User-Agent, type: RegularExpression, value: ".*meta-externalads.*" }
+    #       filters:
+    #         - type: ExtensionRef
+    #           extensionRef: { group: traefik.io, kind: Middleware, name: ratelimit-crawler }
     # Host redirects (301, path and query kept). Each from host gets a listener when listenerSet.create.
     redirects: []
     # - from: www.example.com
@@ -285,3 +294,6 @@ hooks:
     env: []
     envFrom: []
     resources: {}
+
+# Extra manifests rendered as given, e.g. a Traefik Middleware referenced by routing.gateway rules.
+extraObjects: []

@@ -105,6 +105,10 @@
         "autoscaling": { "$ref": "#/definitions/autoscaling" }
       }
     },
+    "extraObjects": {
+      "type": "array",
+      "items": { "type": "object" }
+    },
     "routing": {
       "type": "object",
       "properties": {
@@ -180,7 +184,7 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "required": ["service", "host", "paths"],
+                "required": ["service", "host"],
                 "properties": {
                   "service": { "type": "string", "enum": ["app", "reverb"] },
                   "host": { "type": "string" },
@@ -193,6 +197,10 @@
                         "pathType": { "type": "string", "enum": ["Prefix", "Exact"] }
                       }
                     }
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": { "type": "object" }
                   }
                 }
               }
