@@ -3,6 +3,16 @@ entries:
   laravel:
   - apiVersion: v2
     appVersion: 0.7.11
+    created: "2026-12-10T09:03:59.909139793Z"
+    description: A Helm chart for deploying laravel apps
+    digest: 903bb97181f828e66b9f97ec94a8c43305a74a2fdb1134104cedbbf3253cb0d2
+    name: laravel
+    type: application
+    urls:
+    - https://github.com/keepsuit/helm-charts/releases/download/laravel-0.8.1/laravel-0.8.1.tgz
+    version: 0.8.1
+  - apiVersion: v2
+    appVersion: 0.7.11
     created: "2026-12-05T12:18:27.926691051Z"
     description: A Helm chart for deploying laravel apps
     digest: d1af8eb077a8e3314c4dec0557a1be18ce8b979eab3280a8447a8535f8637f1e
@@ -173,6 +183,16 @@ entries:
     version: 0.7.4
   web:
   - apiVersion: v2
+    created: "2026-12-10T09:04:00.155641626Z"
+    description: A Helm chart for deploying stateless HTTP apps
+    digest: ecf052def3b3d332e26d4c62e857a439cc9818641fbbdf7cc4d05e0c75f58fe8
+    kubeVersion: '>=1.30.0-0'
+    name: web
+    type: application
+    urls:
+    - https://github.com/keepsuit/helm-charts/releases/download/web-0.2.1/web-0.2.1.tgz
+    version: 0.2.1
+  - apiVersion: v2
     created: "2026-12-05T12:18:28.235673557Z"
     description: A Helm chart for deploying stateless HTTP apps
     digest: 5a1b8eac7d8b22c6afaee3e92a453b2273d50fe7bcb21c988da0cd2b7578586d
@@ -202,4 +222,4 @@ entries:
     urls:
     - https://github.com/keepsuit/helm-charts/releases/download/web-0.1.0/web-0.1.0.tgz
     version: 0.1.0
-generated: "2026-12-05T12:18:28.235749211Z"
+generated: "2026-12-10T09:04:00.155743141Z"
