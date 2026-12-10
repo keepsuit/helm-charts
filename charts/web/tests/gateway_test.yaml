@@ -152,6 +152,71 @@ tests:
       - path:
           type: PathPrefix
           value: "/"
+- it: defaults omitted paths to a / prefix
+  set:
+    routing.gateway.routes:
+    - service: app
+      host: example.com
+  template: httproute.yaml
+  asserts:
+  - equal:
+      path: spec.rules[0].matches
+      value:
+      - path:
+          type: PathPrefix
+          value: "/"
+- it: appends extra rules routed to the app Service by default
+  set:
+    app.service.port: 80
+    routing.gateway.routes:
+    - service: app
+      host: example.com
+      rules:
+      - matches:
+        - headers:
+          - name: User-Agent
+            type: RegularExpression
+            value: ".*bot.*"
+        filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: ratelimit
+      - matches:
+        - path:
+            type: Exact
+            value: "/down"
+        backendRefs:
+        - name: maintenance
+          port: 80
+  template: httproute.yaml
+  asserts:
+  - lengthEqual:
+      path: spec.rules
+      count: 3
+  - equal:
+      path: spec.rules[1]
+      value:
+        matches:
+        - headers:
+          - name: User-Agent
+            type: RegularExpression
+            value: ".*bot.*"
+        filters:
+        - type: ExtensionRef
+          extensionRef:
+            group: traefik.io
+            kind: Middleware
+            name: ratelimit
+        backendRefs:
+        - name: verify-web-app
+          port: 80
+  - equal:
+      path: spec.rules[2].backendRefs
+      value:
+      - name: maintenance
+        port: 80
 - it: redirects hosts with a 301
   set:
     routing.gateway.redirects:

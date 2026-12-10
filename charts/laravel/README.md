@@ -351,9 +351,47 @@ routing:
 ~~~
 
 HTTPRoutes are named after their position in `routes`, so reordering the list recreates them.
-Routes target the app or reverb Service, one HTTPRoute per entry. `pathType` is `Prefix` (default) or `Exact`. Each redirect answers
+Routes target the app or reverb Service, one HTTPRoute per entry. `paths` defaults to a `/` prefix;
+`pathType` is `Prefix` (default) or `Exact`. Each redirect answers
 the `from` host with a 301 to `https://` and the `to` host, keeping path and query; a host cannot be both
 routed and redirected.
+
+A route's `rules` are appended to its HTTPRoute as given, after the rule built from `paths`;
+`backendRefs` defaults to the route's Service. With `extraObjects`, which renders any manifest
+as given, the release can also carry what the rules reference. For example, a Traefik rate limit for
+one crawler:
+
+~~~yaml
+routing:
+  gateway:
+    routes:
+      - service: app
+        host: example.com
+        rules:
+          - matches:
+              - path: { type: PathPrefix, value: / }
+                headers:
+                  - name: User-Agent
+                    type: RegularExpression
+                    value: ".*meta-externalads.*"
+            filters:
+              - type: ExtensionRef
+                extensionRef: { group: traefik.io, kind: Middleware, name: ratelimit-crawler }
+extraObjects:
+  - apiVersion: traefik.io/v1alpha1
+    kind: Middleware
+    metadata:
+      name: ratelimit-crawler
+    spec:
+      rateLimit:
+        average: 3 # per Traefik replica
+        burst: 10
+        sourceCriterion:
+          requestHost: true
+~~~
+
+A rule with more header matches takes precedence over one with the same path and fewer, so the
+crawler rule wins over the main one. `ExtensionRef` only references objects in the route's namespace.
 
 With `listenerSet.create: false`, the HTTPRoutes attach to `routing.gateway.parentRefs`, e.g. a
 Gateway whose listeners and certificates are managed elsewhere.

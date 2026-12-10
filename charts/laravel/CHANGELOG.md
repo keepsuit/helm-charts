@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.1
+
+### Features
+
+- `routing.gateway.routes[].rules`: extra HTTPRoute rules appended after the one built from
+  `paths`, e.g. a header match with an `ExtensionRef` filter; `backendRefs` defaults to the
+  route's Service.
+- `routing.gateway.routes[].paths` is optional and defaults to a `/` prefix.
+- `extraObjects`: manifests rendered as given, e.g. a Traefik Middleware referenced by a rule.
+
 ## 0.8.0
 
 ### Features

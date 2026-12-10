@@ -747,6 +747,12 @@
         }
       }
     },
+    "extraObjects": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
     "routing": {
       "type": "object",
       "properties": {
@@ -871,8 +877,7 @@
                 "type": "object",
                 "required": [
                   "service",
-                  "host",
-                  "paths"
+                  "host"
                 ],
                 "properties": {
                   "service": {
@@ -900,6 +905,12 @@
                           ]
                         }
                       }
+                    }
+                  },
+                  "rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
                     }
                   }
                 }

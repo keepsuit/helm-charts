@@ -1,0 +1,36 @@
+---
+suite: Extra objects
+templates:
+- extra_objects.yaml
+set:
+  global.image.repository: example/app
+  global.image.tag: test
+tests:
+- it: renders nothing by default
+  asserts:
+  - hasDocuments:
+      count: 0
+- it: renders each object as given
+  set:
+    extraObjects:
+    - apiVersion: traefik.io/v1alpha1
+      kind: Middleware
+      metadata:
+        name: ratelimit
+      spec:
+        rateLimit:
+          average: 3
+    - apiVersion: v1
+      kind: ConfigMap
+      metadata:
+        name: extra
+  asserts:
+  - hasDocuments:
+      count: 2
+  - equal:
+      path: spec.rateLimit.average
+      value: 3
+    documentIndex: 0
+  - isKind:
+      of: ConfigMap
+    documentIndex: 1

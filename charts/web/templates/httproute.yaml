@@ -35,7 +35,7 @@ spec:
     - {{ .host | quote }}
   rules:
     - matches:
-      {{- range .paths }}
+      {{- range (.paths | default (list dict)) }}
         - path:
             type: {{ ternary "Exact" "PathPrefix" (eq .pathType "Exact") }}
             value: {{ .path | default "/" | quote }}
@@ -43,6 +43,9 @@ spec:
       backendRefs:
         - name: {{ $fullname }}-app
           port: {{ default $root.Values.app.port $root.Values.app.service.port }}
+    {{- range .rules }}
+    - {{- toYaml (merge (deepCopy .) (dict "backendRefs" (list (dict "name" (printf "%s-app" $fullname) "port" (default $root.Values.app.port $root.Values.app.service.port))))) | nindent 6 }}
+    {{- end }}
 {{- end }}
 {{- $froms := list -}}
 {{- range $i, $redirect := $gw.redirects }}
