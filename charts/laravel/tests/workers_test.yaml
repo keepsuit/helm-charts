@@ -294,15 +294,22 @@ tests:
   - equal:
       path: spec.template.spec.terminationGracePeriodSeconds
       value: 3700
-- it: keeps the Kubernetes default for unlimited timeouts, horizon and scheduler
+- it: gives horizon workers Horizon's default supervisor timeout plus 30 seconds
+  set:
+    workers:
+    - name: horizon
+      type: horizon
+  asserts:
+  - equal:
+      path: spec.template.spec.terminationGracePeriodSeconds
+      value: 90
+- it: keeps the Kubernetes default for unlimited timeouts and the scheduler
   set:
     workers:
     - name: unlimited
       type: queue
       queueOptions:
         timeout: 0
-    - name: horizon
-      type: horizon
     - name: scheduler
       type: scheduler
   asserts:
