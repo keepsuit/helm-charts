@@ -145,7 +145,7 @@ workers: []
 #   terminationGracePeriodSeconds:  # queue/combined default: effective timeout + 30
 #   env: []
 #   envFrom: []
-#   podAnnotations: {}  # KEDA scale-to-zero workers default to cluster-autoscaler safe-to-evict "false"
+#   podAnnotations: {}
 #   podLabels: {}
 #   nodeSelector: {}
 #   tolerations: []

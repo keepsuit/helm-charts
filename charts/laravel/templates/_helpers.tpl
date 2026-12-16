@@ -242,8 +242,9 @@ even when a default exists.
 
 {{- /*
 Seconds a worker pod gets to finish its current job after SIGTERM: the explicit value, or for
-queue and combined workers the effective --timeout (Laravel default 60) plus 30. Empty for an
-unlimited timeout and for the other types, which keep the Kubernetes default.
+queue and combined workers the effective --timeout (Laravel default 60) plus 30, for horizon the
+default supervisor timeout of Horizon's config (60) plus 30. Empty for an unlimited timeout and
+for the scheduler, which keep the Kubernetes default.
 */ -}}
 {{- define "laravel.workerTerminationGracePeriod" -}}
 {{- $worker := .worker -}}
@@ -265,6 +266,8 @@ unlimited timeout and for the other types, which keep the Kubernetes default.
 {{- if gt (int $timeout) 0 -}}
 {{- add (int $timeout) 30 -}}
 {{- end -}}
+{{- else if eq $worker.type "horizon" -}}
+90
 {{- end -}}
 {{- end }}
 

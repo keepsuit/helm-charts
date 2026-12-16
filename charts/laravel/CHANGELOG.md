@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.2
+
+### Changes
+
+- KEDA workers that scale to zero no longer get the
+  `cluster-autoscaler.kubernetes.io/safe-to-evict: "false"` pod annotation. A worker with queued
+  work blocked the cluster autoscaler from removing its node, indefinitely when the worker could
+  not drain the queue, and the termination grace period already lets an evicted worker finish its
+  job. Set the annotation in the worker's `podAnnotations` to keep the old behavior.
+- Horizon workers get `terminationGracePeriodSeconds: 90`, Horizon's default supervisor timeout
+  plus 30 seconds, instead of the Kubernetes default 30.
+
 ## 0.8.1
 
 ### Features
